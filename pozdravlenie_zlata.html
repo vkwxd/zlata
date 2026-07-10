@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>С днём рождения!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Quicksand:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --banana:#FFC93C;
+    --banana-deep:#F2A81E;
+    --denim:#2C4770;
+    --cream:#FFF8E7;
+    --night:#0B1330;
+    --night2:#16224a;
+    --ember:#FF7A45;
+    --scale:#4C6C8C;
+    --star:#FFE7A0;
+    --ink:#1C1B17;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;font-family:'Quicksand',sans-serif;}
+  body{
+    position:relative;
+    background:linear-gradient(180deg,var(--banana) 0%, var(--banana-deep) 100%);
+    transition:background 1.4s ease;
+  }
+  body.night{ background:linear-gradient(180deg,var(--night) 0%, var(--night2) 100%); }
+
+  .scene{position:fixed;inset:0;overflow:hidden;}
+
+  /* ---------- DAY LAYER ---------- */
+  .day-layer{position:absolute;inset:0;transition:opacity 1s ease;}
+  body.night .day-layer{opacity:0;pointer-events:none;}
+
+  .cloud{position:absolute;background:var(--cream);border-radius:50px;opacity:.85;}
+  .cloud:before,.cloud:after{content:'';position:absolute;background:var(--cream);border-radius:50%;}
+  .c1{width:120px;height:40px;top:10%;left:8%;}
+  .c1:before{width:60px;height:60px;top:-30px;left:10px;}
+  .c1:after{width:50px;height:50px;top:-20px;left:60px;}
+  .c2{width:90px;height:32px;top:20%;right:10%;}
+  .c2:before{width:46px;height:46px;top:-22px;left:8px;}
+  .c2:after{width:38px;height:38px;top:-16px;left:46px;}
+
+  .banana{position:absolute;font-size:38px;animation:float 6s ease-in-out infinite;filter:drop-shadow(0 4px 4px rgba(0,0,0,.15));}
+  .banana svg{width:100%;height:100%;display:block;}
+  @keyframes float{0%,100%{transform:translateY(0) rotate(-8deg);}50%{transform:translateY(-18px) rotate(8deg);}}
+
+  .goggle-btn{
+    position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+    display:flex;flex-direction:column;align-items:center;gap:18px;
+    background:none;border:none;cursor:pointer;z-index:5;
+  }
+  .goggles{display:flex;gap:6px;}
+  .lens{
+    width:78px;height:78px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #fff 0%, #d9e6ee 30%, #9fb6c9 65%, #6d8496 100%);
+    border:8px solid #4a4a4a;
+    box-shadow:0 6px 14px rgba(0,0,0,.25), inset 0 0 0 4px #2e2e2e;
+    position:relative;
+    transition:transform .3s ease;
+  }
+  .lens:after{
+    content:'';position:absolute;inset:14px;border-radius:50%;
+    background:radial-gradient(circle at 40% 30%, rgba(255,255,255,.9), rgba(255,255,255,0) 55%);
+  }
+  .goggle-strap{width:26px;height:14px;background:#4a4a4a;margin:0 -2px;align-self:center;border-radius:4px;}
+  .goggle-btn:hover .lens{transform:scale(1.06);}
+  .goggle-label{
+    font-family:'Fredoka',sans-serif;font-weight:600;font-size:20px;color:var(--denim);
+    background:var(--cream);padding:10px 26px;border-radius:999px;
+    box-shadow:0 6px 0 var(--denim);
+    transition:transform .15s ease, box-shadow .15s ease;
+  }
+  .goggle-btn:active .goggle-label{transform:translateY(4px);box-shadow:0 2px 0 var(--denim);}
+
+  .title-day{
+    position:absolute;top:12%;left:50%;transform:translateX(-50%);
+    text-align:center;font-family:'Fredoka',sans-serif;font-weight:700;
+    font-size:clamp(28px,5vw,48px);color:var(--denim);
+    text-shadow:2px 2px 0 var(--cream);
+    z-index:4;width:90%;
+  }
+  .subtitle-day{
+    position:absolute;top:calc(12% + 62px);left:50%;transform:translateX(-50%);
+    font-family:'Quicksand',sans-serif;font-weight:600;color:#3a3a3a;
+    font-size:clamp(14px,2.2vw,18px);text-align:center;z-index:4;
+  }
+
+  /* ---------- NIGHT LAYER ---------- */
+  .night-layer{position:absolute;inset:0;opacity:0;transition:opacity 1.2s ease .3s;pointer-events:none;}
+  body.night .night-layer{opacity:1;pointer-events:auto;}
+
+  .star{position:absolute;border-radius:50%;background:var(--star);opacity:0;}
+  body.night .star{animation:twinkle 2.4s ease-in-out infinite;}
+  @keyframes twinkle{0%,100%{opacity:.15;}50%{opacity:1;}}
+
+  .moon{
+    position:absolute;top:8%;right:12%;width:70px;height:70px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #fff9e8, #FFE7A0 60%, #e8c96f 100%);
+    box-shadow:0 0 40px 10px rgba(255,231,160,.35);
+  }
+
+  .dragon{
+    position:absolute;top:38%;left:-15%;width:140px;
+    opacity:0;
+  }
+  body.night .dragon{animation:fly 5.5s ease-in-out .4s 1 forwards;}
+  @keyframes fly{
+    0%{left:-15%;top:55%;opacity:0;transform:rotate(-4deg) scale(.8);}
+    10%{opacity:1;}
+    45%{left:45%;top:22%;transform:rotate(4deg) scale(1);}
+    100%{left:112%;top:34%;opacity:1;transform:rotate(-2deg) scale(.9);}
+  }
+
+  .message-box{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.9);
+    width:min(560px,88vw);text-align:center;z-index:6;
+    opacity:0;transition:opacity .8s ease, transform .8s ease;
+  }
+  body.night .message-box{opacity:1;transform:translate(-50%,-50%) scale(1);transition-delay:2.6s;}
+  .message-box h1{
+    font-family:'Fredoka',sans-serif;font-weight:700;color:var(--star);
+    font-size:clamp(24px,4.5vw,38px);margin:0 0 14px;
+    text-shadow:0 0 18px rgba(255,231,160,.5);
+  }
+  .message-box p{
+    font-family:'Quicksand',sans-serif;color:#e9ecf7;font-size:clamp(15px,2.1vw,18px);
+    line-height:1.6;margin:0 0 10px;
+  }
+  .signature{
+    font-family:'Fredoka',sans-serif;color:var(--ember);font-size:18px;margin-top:14px;
+  }
+  .replay,.sound-btn{
+    margin-top:14px;margin-inline:6px;font-family:'Fredoka',sans-serif;font-weight:600;
+    background:transparent;border:2px solid var(--star);color:var(--star);
+    padding:9px 22px;border-radius:999px;cursor:pointer;font-size:14px;
+    transition:background .2s ease, color .2s ease;
+  }
+  .replay:hover,.sound-btn:hover{background:var(--star);color:var(--night);}
+  .sound-btn.on{background:var(--ember);border-color:var(--ember);color:var(--night);}
+
+  .confetti{position:absolute;top:-10%;width:8px;height:14px;opacity:0;}
+  body.night .confetti{animation:drop 2.6s ease-in forwards;}
+  @keyframes drop{
+    0%{opacity:0;transform:translateY(0) rotate(0deg);}
+    8%{opacity:1;}
+    100%{opacity:.9;transform:translateY(105vh) rotate(360deg);}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .banana,.star,.dragon,.confetti{animation:none !important;}
+  }
+</style>
+</head>
+<body>
+
+<div class="scene">
+
+  <!-- DAY -->
+  <div class="day-layer">
+    <div class="cloud c1"></div>
+    <div class="cloud c2"></div>
+
+    <div class="title-day">С днём рождения, Злата!<br>Главная фанатка бананов и драконов! 🍌🐉</div>
+    <div class="subtitle-day">Нажми на очки, чтобы открыть секретное поздравление</div>
+
+    <button class="goggle-btn" id="openBtn" aria-label="Открыть поздравление">
+      <div class="goggles">
+        <div class="lens"></div>
+        <div class="goggle-strap"></div>
+        <div class="lens"></div>
+      </div>
+      <div class="goggle-label">Открыть подарок</div>
+    </button>
+
+    <div class="banana" style="top:65%;left:12%;animation-delay:0s;">
+      <svg viewBox="0 0 64 64" width="44" height="44"><path d="M14 50c8 6 26 6 36-10 4-6 6-14 4-20-1 6-5 12-10 16-9 8-22 10-30 6-2-1-2 5 0 8z" fill="#FFD84D" stroke="#E8A800" stroke-width="2"/></svg>
+    </div>
+    <div class="banana" style="top:22%;left:78%;animation-delay:1.2s;">
+      <svg viewBox="0 0 64 64" width="36" height="36"><path d="M14 50c8 6 26 6 36-10 4-6 6-14 4-20-1 6-5 12-10 16-9 8-22 10-30 6-2-1-2 5 0 8z" fill="#FFD84D" stroke="#E8A800" stroke-width="2"/></svg>
+    </div>
+    <div class="banana" style="top:75%;left:80%;animation-delay:2.4s;">
+      <svg viewBox="0 0 64 64" width="30" height="30"><path d="M14 50c8 6 26 6 36-10 4-6 6-14 4-20-1 6-5 12-10 16-9 8-22 10-30 6-2-1-2 5 0 8z" fill="#FFD84D" stroke="#E8A800" stroke-width="2"/></svg>
+    </div>
+  </div>
+
+  <!-- NIGHT -->
+  <div class="night-layer" id="nightLayer">
+    <div class="moon"></div>
+
+    <svg class="dragon" viewBox="0 0 200 100" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="90" cy="55" rx="55" ry="20" fill="#4C6C8C"/>
+      <path d="M40 55 C10 40, 5 65, 25 62 C15 75, 35 78, 45 65 Z" fill="#3A5570"/>
+      <path d="M55 42 C70 10, 100 8, 95 30 C120 15, 140 25, 120 38 Z" fill="#5E7FA0"/>
+      <path d="M140 50 C170 40, 190 50, 175 60 C190 65, 170 78, 150 65 Z" fill="#3A5570"/>
+      <circle cx="128" cy="46" r="4" fill="#FFE7A0"/>
+      <path d="M85 40 Q100 30 115 40 Q100 46 85 40 Z" fill="#2F4459"/>
+    </svg>
+
+    <div class="message-box">
+      <h1>С днём рождения, Злата! 🎉</h1>
+      <p>Пусть в новом году приключений будет как у Иккинга и Беззубика,
+      а веселья и хорошего настроения — как на банановой вечеринке у миньонов.</p>
+      <p>Оставайся такой же яркой, смешной и по-доброму безбашенной. Обнимаю!</p>
+      <div class="signature">— подарок от Валеры 💛</div>
+      <button class="sound-btn on" id="soundBtn">🔊 Музыка вкл</button>
+      <button class="replay" id="replayBtn">Смотреть ещё раз</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const body = document.body;
+  const nightLayer = document.getElementById('nightLayer');
+  const openBtn = document.getElementById('openBtn');
+  const replayBtn = document.getElementById('replayBtn');
+  const soundBtn = document.getElementById('soundBtn');
+
+  // ---- Оригинальная весёлая "банановая" мелодия (Web Audio API, без сторонних файлов) ----
+  let audioCtx = null;
+  let soundOn = true;
+  let tuneTimeout = null;
+
+  function getCtx(){
+    if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    return audioCtx;
+  }
+
+  // Простая бодрая тема, немного "мультяшная": прыгучий square-лид + мягкий бас
+  const melody = [
+    {f:392, d:0.16},{f:392, d:0.10},{f:523, d:0.20},{f:494, d:0.14},
+    {f:440, d:0.16},{f:392, d:0.10},{f:440, d:0.16},{f:523, d:0.24},
+    {f:587, d:0.14},{f:523, d:0.14},{f:494, d:0.16},{f:440, d:0.10},
+    {f:392, d:0.16},{f:440, d:0.10},{f:494, d:0.30}
+  ];
+  const bass = [130.8,130.8,164.8,164.8,146.8,146.8,164.8,196,
+                220,220,196,164.8,130.8,130.8,146.8,146.8];
+
+  function playTune(){
+    if(!soundOn) return;
+    const ctx = getCtx();
+    if(ctx.state === 'suspended') ctx.resume();
+    let t = ctx.currentTime + 0.05;
+
+    melody.forEach((note,i)=>{
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(note.f, t);
+      // лёгкое "хихикающее" вибрато для игривости
+      osc.frequency.linearRampToValueAtTime(note.f*1.03, t + note.d*0.5);
+      gain.gain.setValueAtTime(0, t);
+      gain.gain.linearRampToValueAtTime(0.12, t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + note.d);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + note.d);
+
+      const bOsc = ctx.createOscillator();
+      const bGain = ctx.createGain();
+      bOsc.type = 'triangle';
+      bOsc.frequency.setValueAtTime(bass[i], t);
+      bGain.gain.setValueAtTime(0, t);
+      bGain.gain.linearRampToValueAtTime(0.07, t + 0.02);
+      bGain.gain.exponentialRampToValueAtTime(0.001, t + note.d);
+      bOsc.connect(bGain).connect(ctx.destination);
+      bOsc.start(t);
+      bOsc.stop(t + note.d);
+
+      t += note.d;
+    });
+
+    const totalDur = melody.reduce((s,n)=>s+n.d,0);
+    clearTimeout(tuneTimeout);
+    tuneTimeout = setTimeout(()=>{ if(soundOn) playTune(); }, totalDur*1000 + 250);
+  }
+
+  function stopTune(){
+    clearTimeout(tuneTimeout);
+  }
+
+  function scatterStars(){
+    nightLayer.querySelectorAll('.star').forEach(s=>s.remove());
+    for(let i=0;i<70;i++){
+      const s=document.createElement('div');
+      s.className='star';
+      const size=Math.random()*2.5+1;
+      s.style.width=size+'px';
+      s.style.height=size+'px';
+      s.style.top=Math.random()*90+'%';
+      s.style.left=Math.random()*100+'%';
+      s.style.animationDelay=(Math.random()*3)+'s';
+      nightLayer.appendChild(s);
+    }
+  }
+
+  function scatterConfetti(){
+    nightLayer.querySelectorAll('.confetti').forEach(c=>c.remove());
+    const colors=['#FFC93C','#FF7A45','#FFE7A0','#4C6C8C','#e9ecf7'];
+    for(let i=0;i<40;i++){
+      const c=document.createElement('div');
+      c.className='confetti';
+      c.style.left=Math.random()*100+'%';
+      c.style.background=colors[Math.floor(Math.random()*colors.length)];
+      c.style.animationDelay=(Math.random()*1.2)+'s';
+      c.style.borderRadius=Math.random()>0.5?'50%':'2px';
+      nightLayer.appendChild(c);
+    }
+  }
+
+  function openCard(){
+    scatterStars();
+    body.classList.add('night');
+    setTimeout(scatterConfetti, 2200);
+    setTimeout(playTune, 2600);
+  }
+
+  openBtn.addEventListener('click', openCard);
+  replayBtn.addEventListener('click', ()=>{
+    stopTune();
+    body.classList.remove('night');
+    setTimeout(openCard, 700);
+  });
+
+  soundBtn.addEventListener('click', ()=>{
+    soundOn = !soundOn;
+    soundBtn.classList.toggle('on', soundOn);
+    soundBtn.textContent = soundOn ? '🔊 Музыка вкл' : '🔈 Музыка выкл';
+    if(soundOn){ playTune(); } else { stopTune(); }
+  });
+</script>
+
+</body>
+</html>
