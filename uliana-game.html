@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<title>Найди меня в темноте</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Monoton&family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0a0118;
+    --bg2: #150726;
+    --pink: #ff2e88;
+    --violet: #8b5cf6;
+    --cyan: #22e5ff;
+    --white: #f5f0ff;
+    --muted: #8577ab;
+  }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color: transparent; }
+  html,body{
+    margin:0; padding:0; height:100%;
+    background: radial-gradient(ellipse at 50% -10%, var(--bg2), var(--bg) 60%);
+    color: var(--white);
+    font-family:'Manrope', sans-serif;
+    overflow:hidden;
+    user-select:none;
+  }
+  #app{
+    position:relative;
+    width:100vw; height:100vh;
+    display:flex; align-items:center; justify-content:center;
+  }
+
+  /* ambient drifting background dust */
+  .dust{
+    position:absolute; inset:0; pointer-events:none; overflow:hidden;
+  }
+  .dust span{
+    position:absolute;
+    width:2px; height:2px;
+    background: var(--muted);
+    border-radius:50%;
+    opacity:.5;
+    animation: drift linear infinite;
+  }
+  @keyframes drift{
+    from{ transform: translateY(0); }
+    to{ transform: translateY(-110vh); }
+  }
+
+  .screen{
+    position:absolute; inset:0;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center;
+    padding: 24px;
+    opacity:0; pointer-events:none;
+    transition: opacity .6s ease;
+  }
+  .screen.active{ opacity:1; pointer-events:auto; }
+
+  .eyebrow{
+    font-size:13px;
+    letter-spacing:.35em;
+    text-transform:uppercase;
+    color: var(--cyan);
+    margin-bottom:14px;
+    opacity:.85;
+  }
+
+  h1.title{
+    font-family:'Monoton', cursive;
+    font-weight:400;
+    font-size: clamp(32px, 8vw, 64px);
+    line-height:1.15;
+    letter-spacing:2px;
+    color: var(--white);
+    text-shadow:
+      0 0 6px var(--pink),
+      0 0 22px var(--pink),
+      0 0 60px var(--violet);
+    margin: 0 0 18px 0;
+    animation: flicker 4s infinite ease-in-out;
+  }
+  @keyframes flicker{
+    0%, 19%, 21%, 23%, 100%{ opacity:1; }
+    20%, 22%{ opacity:.72; }
+  }
+
+  p.sub{
+    color: var(--muted);
+    font-size: 16px;
+    max-width: 420px;
+    line-height:1.6;
+    margin: 0 0 30px 0;
+  }
+
+  button.neon-btn{
+    font-family:'Manrope', sans-serif;
+    font-weight:800;
+    font-size:16px;
+    letter-spacing:.03em;
+    color: var(--bg);
+    background: linear-gradient(135deg, var(--cyan), var(--violet) 60%, var(--pink));
+    border:none;
+    padding:16px 38px;
+    border-radius:999px;
+    cursor:pointer;
+    box-shadow: 0 0 24px rgba(139,92,246,.55), 0 0 60px rgba(255,46,136,.25);
+    transition: transform .18s ease, box-shadow .18s ease;
+  }
+  button.neon-btn:hover{
+    transform: translateY(-2px) scale(1.04);
+    box-shadow: 0 0 32px rgba(34,229,255,.7), 0 0 80px rgba(255,46,136,.4);
+  }
+  button.neon-btn:active{ transform: translateY(0) scale(.98); }
+
+  /* ---- GAME SCREEN ---- */
+  #screen-game{ justify-content:flex-start; padding-top: 90px;}
+  .hud{
+    position:absolute; top:22px; left:0; right:0;
+    display:flex; flex-direction:column; align-items:center; gap:10px;
+    z-index:5;
+  }
+  .hud .level-label{
+    font-size:12px; letter-spacing:.3em; text-transform:uppercase; color: var(--cyan); opacity:.8;
+  }
+  .hud .count{
+    font-family:'Monoton', cursive;
+    font-size: 22px;
+    color: var(--white);
+    text-shadow: 0 0 10px var(--pink);
+  }
+  .progress-track{
+    width: 180px; height:6px; border-radius:6px;
+    background: rgba(255,255,255,.08);
+    overflow:hidden;
+  }
+  .progress-fill{
+    height:100%; width:0%;
+    background: linear-gradient(90deg, var(--cyan), var(--pink));
+    transition: width .35s ease;
+  }
+
+  .field{
+    position:relative;
+    width: min(92vw, 640px);
+    height: min(58vh, 520px);
+    margin-top: 30px;
+    border-radius: 24px;
+    background: linear-gradient(180deg, rgba(139,92,246,.06), rgba(0,0,0,0) 60%);
+    border: 1px solid rgba(139,92,246,.18);
+  }
+  .obj{
+    position:absolute;
+    font-size: 26px;
+    line-height:1;
+    cursor:pointer;
+    transform: translate(-50%,-50%) rotate(0deg);
+    filter: drop-shadow(0 0 6px rgba(139,92,246,.5));
+    animation: twinkle 2.6s ease-in-out infinite;
+    transition: transform .15s ease, filter .15s ease;
+  }
+  .obj:hover{ transform: translate(-50%,-50%) scale(1.15) rotate(var(--rot,0deg)); }
+  .obj.decoy{ color: var(--muted); }
+  .obj.target{ color: var(--pink); filter: drop-shadow(0 0 8px var(--pink)); }
+  @keyframes twinkle{
+    0%,100%{ opacity:.55; }
+    50%{ opacity:1; }
+  }
+  .obj.shake{ animation: shake .35s ease; }
+  @keyframes shake{
+    0%,100%{ transform: translate(-50%,-50%) rotate(0deg); }
+    25%{ transform: translate(-56%,-50%) rotate(-8deg); }
+    75%{ transform: translate(-44%,-50%) rotate(8deg); }
+  }
+  .obj.popped{
+    animation: pop .4s ease forwards;
+    pointer-events:none;
+  }
+  @keyframes pop{
+    0%{ transform: translate(-50%,-50%) scale(1); opacity:1; }
+    100%{ transform: translate(-50%,-50%) scale(2.4); opacity:0; }
+  }
+
+  .level-toast{
+    position:absolute; inset:0;
+    display:flex; align-items:center; justify-content:center;
+    background: rgba(10,1,24,.75);
+    opacity:0; pointer-events:none;
+    transition: opacity .4s ease;
+    z-index: 8;
+    font-family:'Monoton', cursive;
+    font-size: clamp(24px, 6vw, 40px);
+    text-shadow: 0 0 20px var(--cyan);
+  }
+  .level-toast.show{ opacity:1; }
+
+  /* ---- FINALE ---- */
+  #screen-finale h1.title{ font-size: clamp(30px, 9vw, 56px); }
+  .finale-line{
+    font-size: clamp(20px, 5vw, 30px);
+    color: var(--white);
+    max-width: 480px;
+    line-height:1.5;
+    margin: 6px 0 34px 0;
+    min-height: 1.6em;
+  }
+  .finale-line .cursor-blink{ animation: blink 1s step-start infinite; }
+  @keyframes blink{ 50%{ opacity:0; } }
+
+  .stage{
+    position:relative;
+    width: min(90vw, 460px);
+    height: min(46vh, 260px);
+    margin-top: 6px;
+    touch-action: none;
+  }
+  .yes-wrap{
+    position:absolute;
+    left:50%; top:50%;
+    transform: translate(-50%,-50%);
+    z-index:2;
+  }
+  #btnYes{ font-size:18px; transition: transform .25s cubic-bezier(.34,1.56,.64,1), box-shadow .18s ease; }
+
+  #btnNo{
+    position:absolute;
+    left:50%; top:50%;
+    background: transparent;
+    color: var(--muted);
+    border:1px solid rgba(139,92,246,.4);
+    box-shadow:none;
+    z-index:3;
+    transition: left .32s cubic-bezier(.34,1.56,.64,1), top .32s cubic-bezier(.34,1.56,.64,1), transform .28s ease;
+  }
+  #btnNo:hover{ box-shadow:none; }
+  #btnNo.dodging{ animation: dodge-pop .35s ease; }
+  @keyframes dodge-pop{
+    0%{ filter: brightness(1); }
+    40%{ filter: brightness(1.6); }
+    100%{ filter: brightness(1); }
+  }
+
+  .taunt{
+    min-height: 20px;
+    margin-top: 4px;
+    font-size: 13px;
+    letter-spacing:.04em;
+    color: var(--cyan);
+    opacity:0;
+    transform: translateY(-4px);
+    transition: opacity .25s ease, transform .25s ease;
+  }
+  .taunt.show{ opacity:.9; transform: translateY(0); }
+
+  .attempt-counter{
+    font-size:11px;
+    letter-spacing:.25em;
+    text-transform:uppercase;
+    color: var(--muted);
+    margin-top: 14px;
+    opacity:.7;
+  }
+
+  .hearts-burst{
+    position:fixed; inset:0; pointer-events:none; z-index:20;
+  }
+  .hearts-burst span{
+    position:absolute;
+    font-size: 22px;
+    color: var(--pink);
+    filter: drop-shadow(0 0 8px var(--pink));
+    animation: burst 1.6s ease-out forwards;
+  }
+  @keyframes burst{
+    0%{ transform: translate(0,0) scale(.6); opacity:1; }
+    100%{ transform: translate(var(--dx), var(--dy)) scale(1.3); opacity:0; }
+  }
+
+  #screen-yes{
+    background: radial-gradient(ellipse at 50% 40%, rgba(255,46,136,.18), var(--bg) 70%);
+  }
+  #screen-yes .title{ font-size: clamp(38px, 11vw, 78px); }
+
+  @media (prefers-reduced-motion: reduce){
+    .obj, h1.title, .level-toast, .dust span{ animation: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <div class="dust" id="dust"></div>
+
+  <!-- INTRO -->
+  <div class="screen active" id="screen-intro">
+    <div class="eyebrow">игра · 3 уровня</div>
+    <h1 class="title">Найди меня<br>в темноте</h1>
+    <p class="sub">Где-то среди звёзд спрятано то, что светится не так, как всё остальное. Найди всё — и в конце тебя ждёт кое-что.</p>
+    <button class="neon-btn" id="btnStart">Начать поиск</button>
+  </div>
+
+  <!-- GAME -->
+  <div class="screen" id="screen-game">
+    <div class="hud">
+      <div class="level-label" id="levelLabel">Уровень 1</div>
+      <div class="count" id="countLabel">0 / 3</div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+    <div class="field" id="field"></div>
+    <div class="level-toast" id="levelToast"></div>
+  </div>
+
+  <!-- FINALE -->
+  <div class="screen" id="screen-finale">
+    <div class="eyebrow">нашлось всё</div>
+    <h1 class="title">Ульяна</h1>
+    <div class="finale-line" id="finaleLine"><span class="cursor-blink">|</span></div>
+    <div class="stage" id="stage" style="display:none;">
+      <div class="yes-wrap"><button class="neon-btn" id="btnYes">Да</button></div>
+      <button class="neon-btn" id="btnNo">Нет</button>
+    </div>
+    <div class="taunt" id="taunt"></div>
+    <div class="attempt-counter" id="attemptCounter" style="display:none;"></div>
+  </div>
+
+  <!-- YES -->
+  <div class="screen" id="screen-yes">
+    <h1 class="title">Ура ❤</h1>
+    <p class="sub" style="font-size:18px; color:var(--white);">Она сказала да.</p>
+    <p class="sub" id="yesStat" style="font-size:14px;"></p>
+  </div>
+</div>
+
+<script>
+(function(){
+  // ambient dust
+  const dust = document.getElementById('dust');
+  for(let i=0;i<40;i++){
+    const s = document.createElement('span');
+    s.style.left = Math.random()*100+'vw';
+    s.style.top = (100+Math.random()*20)+'vh';
+    s.style.animationDuration = (8+Math.random()*10)+'s';
+    s.style.animationDelay = (Math.random()*10)+'s';
+    s.style.opacity = (0.2+Math.random()*0.5).toFixed(2);
+    dust.appendChild(s);
+  }
+
+  const screens = {
+    intro: document.getElementById('screen-intro'),
+    game: document.getElementById('screen-game'),
+    finale: document.getElementById('screen-finale'),
+    yes: document.getElementById('screen-yes'),
+  };
+  function show(name){
+    Object.values(screens).forEach(s=>s.classList.remove('active'));
+    screens[name].classList.add('active');
+  }
+
+  const levels = [
+    { targets: 3, decoys: 5, symbols: ['✧','✦','⋆'] },
+    { targets: 4, decoys: 8, symbols: ['✧','✦','⋆','♡'] },
+    { targets: 5, decoys: 10, symbols: ['✦','⋆','♡','✧'] },
+  ];
+
+  const field = document.getElementById('field');
+  const countLabel = document.getElementById('countLabel');
+  const levelLabel = document.getElementById('levelLabel');
+  const progressFill = document.getElementById('progressFill');
+  const levelToast = document.getElementById('levelToast');
+
+  let levelIndex = 0;
+  let found = 0;
+  let needed = 0;
+
+  function rand(min,max){ return Math.random()*(max-min)+min; }
+
+  function placeObjects(){
+    field.innerHTML = '';
+    const cfg = levels[levelIndex];
+    needed = cfg.targets;
+    found = 0;
+    updateHud();
+
+    const positions = [];
+    function freeSpot(){
+      let x,y,ok,tries=0;
+      do{
+        ok = true;
+        x = rand(8,92); y = rand(8,92);
+        for(const p of positions){
+          if(Math.hypot(p.x-x, p.y-y) < 11){ ok=false; break; }
+        }
+        tries++;
+      }while(!ok && tries<200);
+      positions.push({x,y});
+      return {x,y};
+    }
+
+    const total = [];
+    for(let i=0;i<cfg.targets;i++) total.push('target');
+    for(let i=0;i<cfg.decoys;i++) total.push('decoy');
+    // shuffle
+    for(let i=total.length-1;i>0;i--){
+      const j = Math.floor(Math.random()*(i+1));
+      [total[i],total[j]] = [total[j],total[i]];
+    }
+
+    total.forEach(type=>{
+      const pos = freeSpot();
+      const el = document.createElement('div');
+      el.className = 'obj ' + type;
+      const sym = type === 'target' ? '❤' : cfg.symbols[Math.floor(Math.random()*cfg.symbols.length)];
+      el.textContent = sym;
+      el.style.left = pos.x + '%';
+      el.style.top = pos.y + '%';
+      el.style.fontSize = (20 + Math.random()*14) + 'px';
+      const rot = Math.floor(rand(-25,25));
+      el.style.setProperty('--rot', rot+'deg');
+      el.style.transform = `translate(-50%,-50%) rotate(${rot}deg)`;
+      el.style.animationDelay = rand(0,2.6)+'s';
+      el.addEventListener('click', ()=> handleClick(el, type));
+      field.appendChild(el);
+    });
+  }
+
+  function updateHud(){
+    levelLabel.textContent = 'Уровень ' + (levelIndex+1);
+    countLabel.textContent = found + ' / ' + needed;
+    progressFill.style.width = (found/needed*100) + '%';
+  }
+
+  function handleClick(el, type){
+    if(type === 'target'){
+      el.classList.add('popped');
+      el.style.pointerEvents = 'none';
+      found++;
+      updateHud();
+      if(found >= needed){
+        setTimeout(nextLevel, 500);
+      }
+    } else {
+      el.classList.remove('shake');
+      void el.offsetWidth;
+      el.classList.add('shake');
+    }
+  }
+
+  function nextLevel(){
+    levelIndex++;
+    if(levelIndex >= levels.length){
+      show('finale');
+      startFinale();
+      return;
+    }
+    levelToast.textContent = 'Уровень ' + (levelIndex+1);
+    levelToast.classList.add('show');
+    setTimeout(()=>{
+      placeObjects();
+      levelToast.classList.remove('show');
+    }, 900);
+  }
+
+  document.getElementById('btnStart').addEventListener('click', ()=>{
+    show('game');
+    placeObjects();
+  });
+
+  // ---- FINALE SEQUENCE ----
+  const finaleLine = document.getElementById('finaleLine');
+  const stage = document.getElementById('stage');
+  const btnYes = document.getElementById('btnYes');
+  const btnNo = document.getElementById('btnNo');
+  const taunt = document.getElementById('taunt');
+  const attemptCounter = document.getElementById('attemptCounter');
+
+  function typeText(text, el, cb){
+    el.innerHTML = '';
+    let i = 0;
+    const cursor = '<span class="cursor-blink">|</span>';
+    const interval = setInterval(()=>{
+      el.innerHTML = text.slice(0,i) + cursor;
+      i++;
+      if(i > text.length){
+        clearInterval(interval);
+        if(cb) cb();
+      }
+    }, 45);
+  }
+
+  function startFinale(){
+    setTimeout(()=>{
+      typeText('Ты нашла всё, что было спрятано.', finaleLine, ()=>{
+        setTimeout(()=>{
+          typeText('Ты будешь моей девушкой?', finaleLine, ()=>{
+            stage.style.display = 'block';
+            attemptCounter.style.display = 'block';
+            updateAttemptCounter();
+          });
+        }, 1100);
+      });
+    }, 500);
+  }
+
+  // ---- "Нет" mini-game: it runs from your cursor / finger ----
+  const taunts = [
+    'Мимо!', 'Не в этот раз', 'Даже не думай', 'Серьёзно?', 'Быстрее не получится',
+    'Настойчивая…', 'Не поймать', 'Почти', 'Ладно, но нет', 'Упс', 'Ты это несерьёзно?'
+  ];
+  let dodgeCount = 0;
+  let noCaught = false;
+
+  function clamp(v,min,max){ return Math.max(min, Math.min(max,v)); }
+
+  function stageRect(){ return stage.getBoundingClientRect(); }
+
+  function placeNoAt(xPct, yPct){
+    const rect = stageRect();
+    const bw = btnNo.offsetWidth || 90;
+    const bh = btnNo.offsetHeight || 48;
+    const maxX = Math.max(rect.width - bw, 10);
+    const maxY = Math.max(rect.height - bh, 10);
+    const x = clamp(xPct, 0, maxX);
+    const y = clamp(yPct, 0, maxY);
+    btnNo.style.left = x + 'px';
+    btnNo.style.top = y + 'px';
+  }
+
+  function randomFarSpot(fromX, fromY){
+    const rect = stageRect();
+    const bw = btnNo.offsetWidth || 90;
+    const bh = btnNo.offsetHeight || 48;
+    const maxX = Math.max(rect.width - bw, 10);
+    const maxY = Math.max(rect.height - bh, 10);
+    let bestX = rand(0, maxX), bestY = rand(0, maxY), bestDist = -1;
+    for(let i=0;i<6;i++){
+      const cx = rand(0, maxX), cy = rand(0, maxY);
+      const d = Math.hypot(cx-fromX, cy-fromY);
+      if(d > bestDist){ bestDist = d; bestX = cx; bestY = cy; }
+    }
+    return { x:bestX, y:bestY };
+  }
+
+  function updateAttemptCounter(){
+    if(dodgeCount === 0){
+      attemptCounter.textContent = 'Кнопка «Нет» довольно шустрая';
+    } else {
+      attemptCounter.textContent = 'Попыток поймать «Нет»: ' + dodgeCount;
+    }
+  }
+
+  function dodge(threatX, threatY){
+    if(noCaught) return;
+    dodgeCount++;
+
+    const rect = stageRect();
+    const local = { x: threatX - rect.left, y: threatY - rect.top };
+    const spot = randomFarSpot(local.x, local.y);
+    placeNoAt(spot.x, spot.y);
+
+    btnNo.classList.remove('dodging');
+    void btnNo.offsetWidth;
+    btnNo.classList.add('dodging');
+
+    const scale = Math.max(0.6, 1 - dodgeCount * 0.035);
+    btnNo.style.transform = 'scale(' + scale + ')';
+    const yesScale = Math.min(1.35, 1 + dodgeCount * 0.025);
+    btnYes.style.transform = 'scale(' + yesScale + ')';
+
+    const msg = taunts[Math.min(dodgeCount - 1, taunts.length - 1)];
+    taunt.textContent = msg;
+    taunt.classList.add('show');
+    clearTimeout(taunt._t);
+    taunt._t = setTimeout(()=> taunt.classList.remove('show'), 1100);
+
+    updateAttemptCounter();
+  }
+
+  // place it initially, a little off-center from Yes
+  const roamObserver = new MutationObserver(()=>{
+    if(stage.style.display === 'block'){
+      const rect = stageRect();
+      placeNoAt(rect.width * 0.68, rect.height * 0.28);
+      roamObserver.disconnect();
+    }
+  });
+  roamObserver.observe(stage, { attributes:true, attributeFilter:['style'] });
+
+  // Desktop: the button flees as the cursor gets close (no click needed to trigger the chase)
+  stage.addEventListener('pointermove', (e)=>{
+    if(e.pointerType === 'touch') return;
+    if(stage.style.display !== 'block') return;
+    const r = btnNo.getBoundingClientRect();
+    const cx = r.left + r.width/2, cy = r.top + r.height/2;
+    const dist = Math.hypot(e.clientX - cx, e.clientY - cy);
+    if(dist < 75) dodge(e.clientX, e.clientY);
+  });
+
+  // Mobile: no cursor exists, so detect the finger the instant it lands near the button
+  // and relocate before the tap can register as a press.
+  document.addEventListener('touchstart', (e)=>{
+    if(stage.style.display !== 'block' || noCaught) return;
+    const t = e.touches[0];
+    const r = btnNo.getBoundingClientRect();
+    const cx = r.left + r.width/2, cy = r.top + r.height/2;
+    const dist = Math.hypot(t.clientX - cx, t.clientY - cy);
+    if(dist < 62){
+      e.preventDefault();
+      dodge(t.clientX, t.clientY);
+    }
+  }, { passive:false });
+
+  // Fallback: if it somehow still gets clicked/tapped, treat it as a dodge too,
+  // so "No" can never actually be confirmed.
+  btnNo.addEventListener('click', (e)=>{
+    e.preventDefault();
+    const r = btnNo.getBoundingClientRect();
+    dodge(r.left + r.width/2, r.top + r.height/2);
+  });
+
+  btnYes.addEventListener('click', ()=>{
+    noCaught = true;
+    burstHearts();
+    setTimeout(()=> {
+      const stat = document.getElementById('yesStat');
+      if(stat){
+        stat.textContent = dodgeCount > 0
+          ? 'Ты пыталась нажать «Нет» ' + dodgeCount + ' раз(а) — и всё равно здесь.'
+          : '';
+      }
+      show('yes');
+    }, 700);
+  });
+
+  function burstHearts(){
+    const layer = document.createElement('div');
+    layer.className = 'hearts-burst';
+    document.body.appendChild(layer);
+    for(let i=0;i<28;i++){
+      const s = document.createElement('span');
+      s.textContent = '❤';
+      const angle = Math.random()*Math.PI*2;
+      const dist = 120 + Math.random()*260;
+      s.style.left = (50 + rand(-10,10)) + 'vw';
+      s.style.top = (55 + rand(-5,5)) + 'vh';
+      s.style.setProperty('--dx', Math.cos(angle)*dist + 'px');
+      s.style.setProperty('--dy', Math.sin(angle)*dist + 'px');
+      s.style.animationDelay = (Math.random()*0.3)+'s';
+      s.style.fontSize = (16+Math.random()*20)+'px';
+      layer.appendChild(s);
+    }
+    setTimeout(()=> layer.remove(), 2200);
+  }
+})();
+</script>
+</body>
+</html>
